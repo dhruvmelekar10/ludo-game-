@@ -34,7 +34,7 @@ export function roundedPolygon(ctx,points,r) {
   });
   ctx.closePath();
 }
-export function drawBoard(canvas,cam,scale) {
+export function drawBoard(canvas,cam,scale,alternate=null) {
   let {at,w,h}=cam;
   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
   const ctx=canvas.getContext('2d');
@@ -81,6 +81,7 @@ export function drawBoard(canvas,cam,scale) {
   box(7,7,15.86,.79,-.02,['#9e571a','#c97514','#fffaad'],'#c97913',.04);
   box(7,7,15.69,.76,.015,['#fffdf6','#fff','#e1e4fe'],'#fff',.06);
   box(7,7,15.24,.57,.023,['#a5acd8','#909aca','#b7bde4'],'#d0d2f3',.04);
+  if(alternate)return alternate({cam,scale,ctx,box,disk,poly,ramp,grad});
   // The four glossy player bases with inset sockets.
   for(let p=0;p<4;p++) {
     const [x,y]=rotate([2.5,11.5],p), C=paint[p];

@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#160c53">
-<title>Ludo Skies 3D</title>
-<link rel="icon" href="crown.webp">
+<title>Board Party · Ludo &amp; Snakes and Ladders</title>
+<link rel="icon" href="party.webp">
 <link rel="preload" as="font" href="lilita-one-400.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="skies.webp">
 <link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="lobby.css">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -21,17 +22,41 @@
 <symbol id="pawn" viewBox="0 0 16 21"><path fill="currentColor" stroke="none" d="M5.2 9.3a5 5 0 1 1 5.6 0c0 3.3 1.45 4.7 3.3 6.75A2.16 2.16 0 0 1 12.75 20h-9.5a2.16 2.16 0 0 1-1.35-3.95C3.75 14 5.2 12.6 5.2 9.3Z"/></symbol>
 <symbol id="robot" viewBox="0 0 24 24"><path d="M12 7V3M10.8 3h2.4M2 12v3m20-3v3M9 12v2m6-2v2"/><rect x="4.5" y="7" width="15" height="12" rx="4"/></symbol>
 <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1" d="m12 1 3.2 6.8 7.5 1-5.5 5.3 1.4 7.6-6.6-3.6-6.6 3.6 1.4-7.6L1.3 8.8l7.5-1z"/></symbol>
+<symbol id="house" viewBox="0 0 24 24"><path d="m2 10 10-8 10 8M5 9v11h5v-6h4v6h5V9" stroke-width="2.65"/></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="M4 16 17 3c1-1 5 3 4 4L8 20l-5 1zM14.5 5.5l4 4"/></symbol>
+<symbol id="playIcon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4q0-3 3-1.5L21 10q3 2 0 4L8 21.5Q5 23 5 20Z"/></symbol>
 </svg>
-<main id="game" aria-label="Ludo Skies">
+<main id="game" class="lobby" aria-label="Board Party">
 <div class="sky"></div><div id="stars" aria-hidden="true"></div>
 <header>
+<div id="gameBrand">
+<button id="backHome" class="round" aria-label="Home" title="Home"><svg><use href="#house"/></svg></button>
 <img class="logo" src="crown.webp" alt="Ludo">
+<div class="raceTitle">Snakes<br><span>&amp; Ladders</span></div>
+</div>
 <nav aria-label="Game controls">
 <button type="button" id="sound" class="round" aria-label="Mute sound" title="Mute sound"><svg><use href="#volume"/></svg></button>
 <button type="button" id="rules" class="round" aria-label="How to play" title="How to play"><svg><use href="#help"/></svg></button>
 <button type="button" id="settings" class="round" aria-label="Settings" title="Settings"><svg><use href="#gear"/></svg></button>
 </nav>
 </header>
+<section id="lobby" aria-label="Choose a game">
+  <h1 class="wordmark"><img src="party.webp" alt="Board Party"></h1>
+  <div class="games">
+    <a class="poster" href="#ludo" id="openLudo" aria-label="Play Ludo">
+      <span class="cover"></span>
+      <span class="launch gold"><svg><use href="#playIcon"/></svg><span>Play</span></span>
+    </a>
+    <a class="poster" href="#snakes" id="openSnakes" aria-label="Play Snakes and Ladders">
+      <span class="cover"></span>
+      <span class="launch gold"><svg><use href="#playIcon"/></svg><span>Play</span></span>
+    </a>
+  </div>
+  <button id="lineup" type="button" title="Change players for new games">
+    <span id="faces" aria-hidden="true"></span>
+    <span id="seating"></span><svg><use href="#pencil"/></svg>
+  </button>
+</section>
 <div id="stage">
   <div id="board">
     <canvas id="table" aria-hidden="true"></canvas>

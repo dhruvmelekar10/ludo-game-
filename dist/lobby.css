@@ -1,0 +1,63 @@
+#game:not(.lobby) #lobby,.lobby #stage,.lobby #action,.lobby #new,.lobby #gameBrand,.lobby #rules,
+#game:not(.race) .raceTitle,.race .logo{display:none}
+#gameBrand{display:flex;align-items:center;gap:clamp(10px,1.5vmin,20px);pointer-events:auto}
+#gameBrand .logo{width:clamp(85px,16vmin,180px);margin:-.8vmin 0 0}
+.raceTitle{font-family:Lilita,Round,sans-serif;color:#ffe347;paint-order:stroke fill;-webkit-text-stroke:.14em #193a48;font-size:clamp(23px,3.6vmin,42px);text-align:center;line-height:.84;transform:rotate(-4deg);filter:drop-shadow(0 .11em .03em #051f36);text-transform:uppercase}
+.raceTitle span{color:#adff5a;font-size:.8em}
+.compact #gameBrand .logo,.compact .raceTitle{display:none}
+@media (max-height:530px) and (orientation:landscape){#gameBrand .logo{width:70px}.raceTitle{font-size:20px}}
+.race .pins{color:#fffbec;align-items:center;font-size:.78em;font-weight:900;line-height:1}
+.race .pins svg{width:.95em;height:1.18em}
+.race .pins .number{font-variant-numeric:tabular-nums;font-weight:900}
+#game.lobby{--tile:min(42vw,52.5dvh,580px);--round:clamp(42px,6vmin,62px)}
+.lobby header{justify-content:flex-end;pointer-events:none}
+.lobby .sky{background-image:linear-gradient(180deg,#06042b0a,#43108400 63%,#16083857),url(skies.webp)}
+#lobby{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:var(--tile);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.wordmark{width:1.13em;margin:-.035em 0 .06em;font-size:inherit;line-height:0;position:relative;filter:drop-shadow(0 .012em .015em #19074777);animation:rise .46s cubic-bezier(.25,.8,.2,1.2) both}
+.wordmark img{width:100%;display:block}
+.games{display:flex;align-items:center;justify-content:center;gap:.125em}
+.poster{position:relative;width:1em;height:1em;border-radius:.092em;display:flex;justify-content:center;align-items:center;isolation:isolate;color:white;text-decoration:none;touch-action:manipulation;outline-offset:.025em;box-shadow:0 .014em 0 #a3531d,0 .021em 0 .006em #401668,0 .042em .04em #20065894,0 .02em .11em #56269c7a,inset 0 .006em .003em #fffbd1,inset 0 -.006em .003em #ef8803;background:linear-gradient(130deg,#f59c0b,#fff893 10%,#ffb41a 25%,#fffba6 46%,#ffa520 66%,#fff695 88%,#ed8e0c);transition:transform .23s,filter .23s;animation:rise .48s .05s cubic-bezier(.25,.8,.2,1.2) backwards}
+.poster:nth-child(2){animation-delay:.11s}
+.cover{display:block;position:absolute;inset:.0175em;border-radius:.079em;overflow:hidden;background:#1352b2 url(posters.webp) 0% center/200% 100% no-repeat;box-shadow:0 0 0 .003em #ad570d,inset 0 .004em .011em #1f0c4e55}
+#openSnakes .cover{background-color:#006f54;background-position:100% center}
+.poster:before,.poster:after{content:"";position:absolute;display:block;width:.083em;aspect-ratio:1;z-index:1;pointer-events:none;clip-path:polygon(50% 0%,59% 39%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 39%);background:radial-gradient(white 20%,#ffffb7 44%,#fff4);animation:blink 3.2s infinite ease-in-out}
+.poster:before{left:-.027em;top:.16em}
+.poster:after{right:.039em;top:-.04em;animation-delay:-1.2s}
+#openSnakes:before{top:.72em;animation-delay:-1.65s}
+#openSnakes:after{right:-.03em;top:.14em;animation-delay:-2.55s}
+@keyframes blink{0%,8%,100%{transform:scale(.2);opacity:.15}27%{transform:scale(1) rotate(16deg);opacity:1}60%{transform:scale(.43) rotate(-13deg);opacity:.34}}
+@keyframes rise{from{opacity:0;translate:0 17px}to{opacity:1;translate:none}}
+.launch.gold{font-size:.084em;display:flex;align-items:center;justify-content:center;gap:.31em;position:absolute;bottom:-.62em;height:1.97em;border-radius:2em;min-width:61%;padding:0 .68em;margin:0;border-width:.081em;letter-spacing:.02em}
+.launch svg{width:.76em;height:.76em;filter:drop-shadow(0 .04em #fff385)}
+.poster:focus-visible{outline:.009em solid white}
+@media(hover:hover){.poster:hover{transform:translateY(-.02em) scale(1.027);filter:brightness(1.055)}.poster:hover .gold{filter:none;transform:none}#lineup:hover{transform:translateY(-2px);filter:brightness(1.2)}}
+.poster:active{transform:scale(.978)}
+#lineup{display:flex;align-items:center;justify-content:center;gap:.84em;padding:.46em 1.05em .46em .66em;border-radius:5em;background:linear-gradient(#45217fee,#241055e6);border:2px solid #bf9cffb0;box-shadow:0 .22em 0 #19094499,inset 0 .08em .12em #d6acff54,0 .23em .6em #180d477a;font-size:clamp(15px,.043em,24px);font-weight:900;letter-spacing:.01em;white-space:nowrap;margin-top:calc(var(--tile) * .172);transition:.18s;animation:rise .46s .16s both}
+#lineup>svg{color:#e9dfff;width:1.1em;height:1.1em}
+#faces{display:flex;flex-direction:row-reverse}
+#faces .avatar{width:1.76em;height:1.76em;border:.09em solid var(--color);box-shadow:0 0 0 .067em #281454}
+#faces .avatar:not(:last-child){margin-left:-.47em}
+#seating span{display:inline-block;width:.25em;height:.25em;border-radius:50%;background:#c9b3fa;vertical-align:middle;margin:0 .55em .13em}
+@media (max-aspect-ratio:4/5){
+  #game.lobby{--tile:min(72vw,29dvh);--space:13px;--round:clamp(34px,9vmin,52px)}
+  .lobby .sky{background-size:100% 100%,auto 100%;background-position:center,20% center}
+  .lobby header{padding-top:max(var(--space),env(safe-area-inset-top))}
+  .wordmark{width:1.06em;margin:0 0 .064em}
+  .games{flex-direction:column;gap:.166em}
+  .launch.gold{font-size:.095em}
+  #lineup{margin-top:calc(var(--tile) * .19);font-size:clamp(13px,.057em,23px)}
+}
+@media(max-aspect-ratio:4/5) and (max-width:530px){
+  .lobby nav{position:absolute;left:var(--space);right:var(--space);justify-content:space-between;pointer-events:none}
+  .lobby nav button{pointer-events:auto}
+  .wordmark{max-width:calc(100vw - 4.8 * var(--round));margin-bottom:.12em}
+  #game.lobby{--tile:min(77vw,29dvh)}
+}
+@media(max-height:510px) and (min-aspect-ratio:4/5){
+  #game.lobby{--tile:min(40vw,48dvh);--space:10px;--round:34px}
+  #lineup{font-size:clamp(11px,3.4dvh,16px);margin-top:calc(var(--tile) * .15)}
+  .launch.gold{font-size:.098em}
+}
+@media (max-aspect-ratio:1/2){.wordmark{margin-bottom:.14em}}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:6/5){.wordmark{width:min(51vw,1.25em)}}
+@media(prefers-reduced-motion:reduce){.poster:after{animation:none!important}}

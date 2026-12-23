@@ -1,20 +1,42 @@
+import {ladders,cell,routeAt,newRace,raceRoll,pathFor,finishRaceMove,racePawns} from './race.mjs';
+import {jungleBoard} from './jungle.mjs';
 import {coords, colors, mascots, newMatch, roll, resolve, legal, choose, goalCount} from './rules.mjs';
 import {drawBoard,camera,paint,star,roundedPolygon} from './board.mjs';
 import {renderPawn,drawDie} from './models.mjs';
 
 const $=s=>document.getElementById(s), ctx=$('pieces').getContext('2d');
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
-const storageKey='ludoSkies.1';
 const defaults=()=>mascots.map((name,p)=>({name:p?name:'You',type:p?'bot':'human'}));
-let prefs={sound:true,fast:false,overhead:false,smart:true};
-let g=newMatch(defaults());
-try{
-  let data=JSON.parse(localStorage.getItem(storageKey));
-  if(data?.game?.seats.some(s=>s.type==='human')){
-    prefs={...prefs,...data.prefs};g=data.game;
+const keys={ludo:'ludoSkies.1',snakes:'boardParty.snakes.1'};
+function read(key){
+  try{return JSON.parse(localStorage.getItem(key));}catch{return null;}
+}
+function write(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));}catch{}
+}
+function validSeats(seats){
+  return Array.isArray(seats)&&seats.length===4&&seats.some(s=>s?.type==='human')&&
+    seats.every(s=>s&&['human','bot','off'].includes(s.type)&&typeof s.name==='string')&&seats.filter(s=>s.type!=='off').length>1;
+}
+const stored=read('boardParty.players');
+let roster=validSeats(stored)?stored:defaults();
+const prefs={sound:true,fast:false,overhead:false,smart:true,...read(keys.ludo)?.prefs,...read('boardParty.options')};
+const matches={};
+for(const [mode,key] of Object.entries(keys)){
+  const game=read(key)?.game;
+  if(validSeats(game?.seats)&&game.seats[game.turn]&&game.seats[game.turn].type!=='off'&&
+    (mode==='ludo'?game.pieces?.length===4:game.squares?.length===4))matches[mode]=game;
+}
+let mode='',race=false,g=null;
+function save(){
+  write('boardParty.options',prefs);
+  if(g){
+    matches[mode]=g;
+    write(keys[mode],{game:g,prefs});
   }
-}catch{}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify({game:g,prefs}));}catch{}}
+}
+function hasMatch(game){return game?.rolls>0&&game.winner===-1;}
+function createMatch(seats){return (race?newRace:newMatch)(seats.map(a=>({...a})));}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const human=()=>g.seats[g.turn].type==='human';
 const who=p=>g.seats[p].name;
@@ -65,6 +87,7 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 function layout(){
+  if(!g)return;
   const W=$('game').clientWidth,H=$('game').clientHeight;
   if(!W||!H)return;
   compact=W/H<1.19;
@@ -107,7 +130,7 @@ function layout(){
   }
   const dpr=Math.min(3,Math.max(1.6,devicePixelRatio||1));
   scale=Math.max(48,Math.min(156,bw*dpr/cam.w));
-  drawBoard($('table'),cam,Math.max(scale,78));
+  drawBoard($('table'),cam,Math.max(scale,78),race?jungleBoard:null);
   $('pieces').width=cam.w*scale;$('pieces').height=cam.h*scale;
   $('effects').width=W;$('effects').height=H;
   buildTargets();draw();
@@ -137,16 +160,20 @@ function renderPlayers(){
 function updatePlayers(){
   g.seats.forEach((seat,p)=>{
     const el=$('player'+p);if(!el)return;
-    const count=goalCount(g,p);
+    const count=race?g.squares[p]:goalCount(g,p);
     const current=g.turn===p;
     el.className='player p'+p+(p>=2?' right':'')+(current?' active':'');
-    el.setAttribute('aria-label',colors[p]+', '+seat.name+(seat.type==='bot'?', computer':'')+', '+count+' of 4 home'+(current?', current player':''));
+    const standing=race?'square '+count:count+' of 4 home';
+    el.setAttribute('aria-label',colors[p]+', '+seat.name+(seat.type==='bot'?', computer':'')+', '+standing+(current?', current player':''));
+    if(race)el.querySelector('.pins').innerHTML=icon('pawn')+'<span class="number">'+count+' / 100</span>';
+    else
     el.querySelector('.pins').innerHTML=Array.from({length:4},(_,i)=>i<count?icon('star').replace('<svg','<svg class="home"'):icon('pawn')).join('');
     el.querySelector('.badge').textContent=g.winner>=0?'WINNER':seat.name==='You'?'YOUR TURN':seat.type==='human'?'TO PLAY':'PLAYING';
   });
 }
 // In a shared square, fan the pieces out into concentric rings.
 function displayPieces() {
+  if(race)return racePawns(g,motion);
   const groups=new Map(),list=[];
   g.pieces.forEach((pieces,p)=>{
     if(g.seats[p].type==='off')return;
@@ -218,6 +245,10 @@ function draw(){
     const lift=Math.max(0,a.alt-.22);
     shadow(sx+r*.13+lift*.17,sy+r*.084,r,.53/(1+lift*2));
     if(lift<.12)ellipse(x,y+r*.01,r*.483,r*.47*cam.c,'#1e0a416b');
+    if(race&&a.p===g.turn&&!motion){
+      ellipse(x,y,r*.56,r*.56*cam.c,'#fff18988','#d87612',.089);
+      ellipse(x,y,r*.56,r*.56*cam.c,null,'#fffc99',.052);
+    }
     if(a.p===g.turn&&movable.some(m=>m.i===a.i)){
       const h=hover===a.i;
       const d=r*(h?.70:.608+.04*pulse);
@@ -294,7 +325,7 @@ async function nextTurn(bonus=false){
   updatePlayers();moves=[];
   if(g.winner!==-1){ui('ended','Play again',true);winnerDialog();return;}
   if(g.dice){
-    drawDie($('die'),g.dice);moves=legal(g);return afterRoll();
+    drawDie($('die'),g.dice);moves=race?[]:legal(g);return afterRoll();
   }
   if(human()){
     ui('idle',bonus?'Roll again':'Roll Dice',true);
@@ -305,7 +336,8 @@ async function nextTurn(bonus=false){
   }
 }
 async function doRoll(){
-  moves=roll(g,randomDie());
+  if(race)raceRoll(g,randomDie());
+  else moves=roll(g,randomDie());
   save();ui('rolling','Rolling…');
   const bot=!human(),cube=$('cube');
   let tick=-1;
@@ -320,10 +352,56 @@ async function doRoll(){
   });
   cube.style.transform='';
   chime(235,.11,0,.10,100,'triangle');
-  if(g.dice===6&&g.sixes<3)melody([660,880]);
+  if(g.dice===6&&(race||g.sixes<3))melody([660,880]);
   await afterRoll();
 }
+async function moveRacer(){
+  const p=g.turn, {from,land,to,skip}=pathFor(g);
+  if(skip){
+    const needed=100-from;
+    ui('pass','Need a '+needed);
+    announce(who(p)+' rolled '+g.dice+'. Need a '+needed+' to win.');
+    await wait(1050);
+  }else{
+    const bot=!human();
+    motion=displayPieces().find(a=>a.p===p);
+    ui('moving','Move '+g.dice);
+    announce(who(p)+' rolled '+g.dice+', moving to '+land+'.');
+    await wait(180);
+    for(let n=from+1;n<=land;n++){
+      const [x,y]=cell(n);
+      await jump([x+.22,y+.14],1.02,bot?134:180,.64);
+      chime(420+40*(n-from),.106,0,.068,610+40*(n-from));
+    }
+    if(land!==to){
+      const up=!!ladders[land];
+      ui('ride',(up?'Climb to ':'Slide to ')+to);
+      announce((up?'Ladder up to ':'Snake down to ')+to);
+      await wait(220);
+      const length=Math.hypot(cell(land)[0]-cell(to)[0],cell(land)[1]-cell(to)[1]);
+      const duration=580+length*92;
+      if(!up)chime(760,duration*.001*(prefs.fast?.54:1),0,.087,112,'triangle');
+      let last=-1;
+      await wait(duration,t=>{
+        const f=t*t*(3-2*t);
+        const [x,y]=routeAt(land,f);
+        const step=Math.floor(f*7);
+        motion.x=x+.22;motion.y=y+.14;
+        motion.alt=.25+(up?.17*Math.abs(Math.sin(7*Math.PI*f)):.08*Math.sin(Math.PI*f));
+        if(up&&step!==last){chime(390*2**(step/7),.19);last=step;}
+      });
+      await sparkle(...cell(to));
+    }
+    await wait(135);
+    motion=null;
+  }
+  const bonus=finishRaceMove(g);
+  save();draw();
+  if(g.winner!==-1)celebrate();
+  return nextTurn(bonus);
+}
 async function afterRoll(){
+  if(race)return moveRacer();
   if(!moves.length){
     const reason=g.sixes>=3?'Three sixes!':g.pieces[g.turn].every(v=>v===-1)?'Need a six':'No moves';
     ui('pass',reason);
@@ -386,7 +464,7 @@ function rollAction(){
 }
 $('roll').onclick=rollAction;
 document.addEventListener('keydown',e=>{
-  if($('modal').open||e.repeat)return;
+  if(!g||$('modal').open||e.repeat)return;
   if(e.code==='Space'&&phase==='idle'&&(!e.target.closest('button')||e.target===$('roll'))){e.preventDefault();enableAudio();rollAction();}
   if(phase==='choose'&&['1','2','3','4'].includes(e.key)){
     const m=moves.find(m=>m.i===Number(e.key)-1);if(m)playMove(m);
@@ -395,7 +473,7 @@ document.addEventListener('keydown',e=>{
 function start(seats){
   job=motion=burst=null;
   $('event').textContent='';$('cube').style.transform='';
-  g=newMatch(seats.map(s=>({...s})));save();phase='idle';moves=[];
+  g=createMatch(seats);save();phase='idle';moves=[];
   $('modal').close();renderPlayers();layout();drawDie($('die'),5,1,true);
   melody([392,523,659]);nextTurn();
 }
@@ -409,7 +487,13 @@ function show(title,html){
 $('close').onclick=()=>modal.close();
 modal.onclick=e=>{if(e.target===modal)modal.close()};
 $('rules').onclick=()=>{
-  const rules=[
+  const rules=race?[
+    '<b>Reach square 100 first.</b> Everyone starts on 1. Tap Roll Dice or press Space. Your pawn moves automatically.',
+    '<b>Climb a ladder</b> when you land at its foot. Land on a snake’s head and slide down to its tail.',
+    '<b>Share a square</b> with any other player. You can pass a snake or ladder without taking it.',
+    '<b>Roll a six</b> for another turn after moving. You need an exact roll to win. An overshoot skips your turn.',
+    '<b>New Game</b> lets you play with friends on this device or add bots.'
+  ]:[
     '<b>Bring all four pieces home.</b> Race clockwise to your colored lane, then reach the center with an exact roll.',
     '<b>Roll a six</b> to bring a piece out. Tap a glowing piece to move it. You can also roll with Space.',
     '<b>Capture</b> a lone rival by landing on it. They go back to base. All stars are safe, including the four starting squares.',
@@ -422,6 +506,7 @@ $('rules').onclick=()=>{
 };
 $('settings').onclick=()=>{
   const options=[['sound','Sound effects'],['fast','Fast play'],['overhead','Overhead view'],['smart','Smart bots']];
+  if(race)options.pop();
   show('Settings',options.map(([id,label])=>'<button class="option" role="switch" id="set-'+id+'"><span>'+label+'</span><span class="toggle"></span></button>').join('')+'<button class="gold" id="done">Done</button>');
   for(const [id] of options){
     const btn=$('set-'+id);
@@ -432,9 +517,10 @@ $('settings').onclick=()=>{
   $('done').onclick=()=>modal.close();
 };
 function newDialog(){
-  const seats=g.seats.map(a=>({...a}));
+  const seats=(g?g.seats:roster).map(a=>({...a}));
   const typed=seats.map(a=>a.type==='human'?a.name:'');
-  show('New game','<p>Play solo or pass the device between turns.</p><div id="seats"></div><p class="warn" id="warn"></p><button class="gold" id="play">Start game</button>');
+  const intro=g?'Play solo or pass the device between turns.':'Choose players for new games. Saved matches keep their current players.';
+  show(g?'New game':'Players','<p>'+intro+'</p><div id="seats"></div><p class="warn" id="warn"></p><button class="gold" id="play">'+(g?'Start game':'Save players')+'</button>');
   function render(){
     $('seats').replaceChildren();
     seats.forEach((seat,p)=>{
@@ -460,13 +546,17 @@ function newDialog(){
       $('seats').append(row);
     });
     const err=seats.every(s=>s.type!=='human')?'Choose at least one human player.':seats.filter(s=>s.type!=='off').length<2?'Choose at least two players.':'';
-    $('warn').textContent=err||(g.rolls&&g.winner<0?'Starting a new game replaces this match.':'');
+    $('warn').textContent=err||(hasMatch(g)?'Starting a new game replaces this match.':'');
     $('play').disabled=!!err;$('play').style.opacity=err?.5:1;
   }
   render();
   $('play').onclick=()=>{
     seats.forEach((s,p)=>s.name=s.type==='human'?typed[p].trim()||colors[p]:mascots[p]);
-    start(seats);
+    if(g)start(seats);
+    else{
+      roster=seats;write('boardParty.players',roster);
+      refreshLobby();modal.close();
+    }
   };
 }
 $('new').onclick=newDialog;
@@ -486,8 +576,52 @@ function confettiFrame(){
 }
 function winnerDialog(){
   show('Victory!', '<div class="avatar champ p'+g.winner+'"></div><p id="win"></p><button id="again" class="gold">Play again</button><button class="textbutton" id="change">Change players</button>');
-  $('win').textContent=(who(g.winner)==='You'?'You win!':who(g.winner)+' wins!')+' All four '+colors[g.winner].toLowerCase()+' pieces made it home.';
+  $('win').textContent=(who(g.winner)==='You'?'You win!':who(g.winner)+' wins!')+(race?' First to square 100.':' All four '+colors[g.winner].toLowerCase()+' pieces made it home.');
   $('again').onclick=()=>start(g.seats);$('change').onclick=newDialog;
 }
-renderPlayers();layout();drawDie($('die'),5,1,true);nextTurn();
+function refreshLobby(){
+  const humans=roster.filter(s=>s.type==='human').length;
+  const bots=roster.filter(s=>s.type==='bot').length;
+  $('seating').innerHTML=humans+' Player'+(humans>1?'s':'')+(bots?'<span></span>'+bots+' Bot'+(bots>1?'s':''):'');
+  $('lineup').setAttribute('aria-label','Change players, '+humans+' human players and '+bots+' bots');
+  $('faces').replaceChildren();
+  roster.forEach((s,p)=>{
+    if(s.type==='off')return;
+    const face=document.createElement('i');
+    face.className='avatar p'+p;$('faces').prepend(face);
+  });
+  for(const [game,id,title] of [['ludo','openLudo','Ludo'],['snakes','openSnakes','Snakes and Ladders']]){
+    const action=hasMatch(matches[game])?'Resume':'Play';
+    $(id).querySelector('.launch span').textContent=action;
+    $(id).setAttribute('aria-label',action+' '+title);
+  }
+}
+function enterPage(){
+  if(modal.open)modal.close();
+  // A pending roll is persisted before animation starts. Cancelling the
+  // animation here leaves that exact roll available when the game reopens.
+  job=motion=burst=hover=null;
+  moves=[];phase='lobby';flourish=[];
+  $('effects').width=0;$('event').textContent='';$('cube').style.transform='';
+  $('choices').replaceChildren();$('reader').textContent='';
+  const route=location.hash.slice(1);
+  mode=Object.hasOwn(keys,route)?route:'';
+  race=mode==='snakes';
+  $('game').classList.remove('compact');
+  $('game').classList.toggle('lobby',!mode);
+  $('game').classList.toggle('race',race);
+  const gameTitle=race?'Snakes & Ladders':'Ludo';
+  $('game').setAttribute('aria-label',mode?gameTitle:'Board Party');
+  document.title=mode?gameTitle+' · Board Party':'Board Party · Ludo & Snakes and Ladders';
+  if(!mode){g=null;refreshLobby();return;}
+  g=hasMatch(matches[mode])?matches[mode]:createMatch(roster);
+  $('pieces').setAttribute('aria-label','3D '+gameTitle+' board');
+  renderPlayers();layout();drawDie($('die'),5,1,true);
+  nextTurn();
+}
+$('backHome').onclick=()=>{location.hash='home';};
+$('lineup').onclick=newDialog;
+window.addEventListener('hashchange',enterPage);
+document.fonts.load('900 22px Round').then(()=>{if(race)layout()});
+enterPage();
 requestAnimationFrame(frame);
